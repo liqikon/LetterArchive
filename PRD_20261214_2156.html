@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRD: 편지함 (Letter Archive)</title>
+<style>
+  :root {
+    --ink:        #1a1a1a;
+    --ink-soft:   #555;
+    --ink-faint:  #8a8a8a;
+    --line:       #e2e0dc;
+    --line-soft:  #efedea;
+    --paper:      #fbfaf8;
+    --card:       #ffffff;
+    --accent:     #2f5d50;
+    --accent-bg:  #eef3f1;
+    --warn-bg:    #fdf6e8;
+    --warn-line:  #e0c88a;
+    --sidebar-w:  260px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+                 "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Layout ---------- */
+  .wrap { display: flex; align-items: flex-start; }
+
+  nav.toc {
+    width: var(--sidebar-w);
+    flex: 0 0 var(--sidebar-w);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 36px 20px 40px 28px;
+    border-right: 1px solid var(--line);
+    background: var(--card);
+  }
+  nav.toc .toc-title {
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 14px;
+  }
+  nav.toc a {
+    display: block;
+    padding: 5px 10px;
+    margin-left: -10px;
+    border-radius: 5px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  nav.toc a:hover { background: var(--accent-bg); color: var(--accent); }
+  nav.toc a.sub { padding-left: 24px; font-size: 13px; color: var(--ink-faint); }
+
+  main {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 920px;
+    padding: 56px 56px 120px;
+  }
+
+  /* ---------- Header ---------- */
+  header.doc-head {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 22px;
+    margin-bottom: 40px;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 36px;
+    line-height: 1.25;
+    margin: 0 0 14px;
+    letter-spacing: -.02em;
+    font-weight: 700;
+  }
+  .lede { color: var(--ink-soft); font-size: 15px; margin: 0; }
+  .meta-row {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+  }
+  .pill {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 11px;
+    background: var(--card);
+  }
+
+  /* ---------- Headings ---------- */
+  h2 {
+    font-size: 23px;
+    margin: 56px 0 18px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+    letter-spacing: -.01em;
+    font-weight: 700;
+    scroll-margin-top: 24px;
+  }
+  h2 .num {
+    display: inline-block;
+    min-width: 30px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  h3 {
+    font-size: 17px;
+    margin: 32px 0 12px;
+    font-weight: 650;
+    scroll-margin-top: 24px;
+  }
+
+  p { margin: 0 0 14px; }
+
+  /* ---------- Tables ---------- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 24px;
+    font-size: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+  }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    padding-bottom: 7px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--line-soft);
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-weight: 650;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fcfcfb; }
+  td.num, th.num { text-align: center; width: 48px; color: var(--ink-faint); }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- Lists ---------- */
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 7px; }
+  li::marker { color: var(--ink-faint); }
+
+  ol.features { list-style: none; padding-left: 0; counter-reset: feat; }
+  ol.features > li {
+    counter-increment: feat;
+    position: relative;
+    padding: 14px 18px 14px 56px;
+    margin-bottom: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  ol.features > li::before {
+    content: counter(feat);
+    position: absolute;
+    left: 18px;
+    top: 14px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  ol.features b { display: block; margin-bottom: 2px; }
+
+  /* ---------- Blocks ---------- */
+  blockquote {
+    margin: 18px 0;
+    padding: 13px 18px;
+    background: var(--warn-bg);
+    border-left: 3px solid var(--warn-line);
+    border-radius: 0 5px 5px 0;
+    color: #6b5a32;
+    font-size: 14px;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+
+  .note {
+    margin: 18px 0;
+    padding: 13px 18px;
+    background: var(--accent-bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 5px 5px 0;
+    font-size: 14px;
+    color: #2b4c43;
+  }
+  .note p:last-child { margin-bottom: 0; }
+
+  pre {
+    background: #23262b;
+    color: #dfe3e8;
+    padding: 20px 22px;
+    border-radius: 7px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.68;
+    margin: 18px 0 24px;
+  }
+  pre code { font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+  pre .cm { color: #8a9099; }
+
+  code {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: .89em;
+    background: #f0eeea;
+    padding: 1.5px 5px;
+    border-radius: 3px;
+  }
+
+  .persona {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 7px 7px 0;
+    padding: 15px 20px;
+    margin-bottom: 12px;
+  }
+  .persona b { color: var(--accent); }
+  .persona p { margin: 0; }
+
+  .req { margin-bottom: 12px; }
+  .req b {
+    display: inline-block;
+    min-width: 76px;
+    color: var(--accent);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 12px;
+    margin: 20px 0 26px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 16px 18px;
+  }
+  .kpi .label { font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; min-height: 38px; }
+  .kpi .value {
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -.02em;
+    margin-top: 6px;
+  }
+  .kpi .value small { font-size: 13px; font-weight: 500; color: var(--ink-faint); }
+
+  .status-box { display: inline-block; width: 15px; height: 15px; border: 1.5px solid var(--ink-faint); border-radius: 3px; vertical-align: -3px; }
+
+  .tag {
+    display: inline-block;
+    font-size: 11.5px;
+    padding: 1.5px 8px;
+    border-radius: 4px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tag.next { background: #f2eef5; color: #6a4e86; }
+
+  footer.doc-foot {
+    margin-top: 72px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1020px) {
+    nav.toc { display: none; }
+    main { padding: 36px 24px 90px; max-width: none; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 20px; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 10px; }
+  }
+
+  /* ---------- Print ---------- */
+  @media print {
+    :root { --paper: #fff; }
+    body { font-size: 10.5pt; line-height: 1.55; background: #fff; }
+    nav.toc, .no-print { display: none !important; }
+    main { max-width: none; padding: 0; }
+    h1 { font-size: 21pt; }
+    h2 { font-size: 14pt; margin-top: 22pt; page-break-after: avoid; }
+    h3 { font-size: 12pt; page-break-after: avoid; }
+    table, pre, .kpi-grid, .persona, ol.features > li { page-break-inside: avoid; }
+    thead { display: table-header-group; }
+    pre { background: #f4f4f4; color: #222; border: 1px solid #ddd; font-size: 8.5pt; }
+    a { color: inherit; text-decoration: none; }
+    @page { margin: 18mm 15mm; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="toc">
+  <div class="toc-title">목차</div>
+  <a href="#overview">1. 프로젝트 개요</a>
+  <a href="#goal">2. 프로젝트 목표</a>
+  <a href="#features">3. 핵심 기능</a>
+  <a href="#scope" class="sub">3.1 기능 범위</a>
+  <a href="#users">4. 대상 사용자</a>
+  <a href="#scenarios">5. 사용자 시나리오</a>
+  <a href="#nfr">6. 비기능 요건</a>
+  <a href="#tech">7. 기술 고려사항</a>
+  <a href="#kpi">8. 핵심 지표</a>
+  <a href="#structure">9. 프로젝트 구조</a>
+  <a href="#deliverables">10. 프로젝트 산출물</a>
+  <a href="#tools">11. 도구</a>
+  <a href="#issues">12. 미결정 사항</a>
+  <a href="#start">13. 시작하기</a>
+</nav>
+
+<main>
+
+<header class="doc-head">
+  <div class="eyebrow">Product Requirements Document</div>
+  <h1>편지함 <span style="color:var(--ink-faint);font-weight:400;">Letter Archive</span></h1>
+  <p class="lede">종이에 남은 편지를 사진 한 장으로 보관하고, 텍스트로 바꾸고, 나의 기록을 덧붙여 나누는 서비스</p>
+  <div class="meta-row">
+    <span class="pill">AP-Framework V0.43</span>
+    <span class="pill">작성일 2026-12-14</span>
+    <span class="pill">v0.1 초안</span>
+    <span class="pill">원본 PRD.md</span>
+  </div>
+</header>
+
+<!-- ============ 1 ============ -->
+<h2 id="overview"><span class="num">1</span>프로젝트 개요</h2>
+
+<table>
+  <thead>
+    <tr><th style="width:150px">항목</th><th>내용</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>프로젝트명</td><td>편지함 (Letter Archive)</td></tr>
+    <tr><td>고객사/조직</td><td>자체 서비스 (사내 신규 프로덕트)</td></tr>
+    <tr><td>팀 규모</td><td>PM 1, 기획자 1, 디자이너 1, 개발자 2</td></tr>
+    <tr><td>기간</td><td>5주 (W1~W5, MVP 기준)</td></tr>
+    <tr><td>예산</td><td>미정 (MVP 범위 내 내부 리소스 활용)</td></tr>
+    <tr><td>기술 스택</td><td><b>Next.js + Tailwind CSS / Express.js / PostgreSQL / Vercel</b> (V0.43 표준)</td></tr>
+  </tbody>
+</table>
+
+<blockquote><p>팀 규모·기간·예산은 가정값입니다. 확정 시 착수보고서(#1) 작성 전에 수정하세요.</p></blockquote>
+
+<!-- ============ 2 ============ -->
+<h2 id="goal"><span class="num">2</span>프로젝트 목표</h2>
+
+<p>손으로 쓴 편지, 카드, 메모 등 종이에 남은 기록을 사진 한 장으로 디지털 아카이브에 보관하는 모바일 우선 웹 서비스를 만든다.</p>
+<p>촬영한 편지 이미지를 OCR로 텍스트 변환하여 검색 가능한 자산으로 만들고, 원문 위에 사용자가 직접 자신의 글(회신, 감상, 당시의 맥락)을 덧붙일 수 있도록 한다.</p>
+<p>저장한 편지는 링크로 공유할 수 있어, 가족·친구와 편지의 기억을 함께 나눌 수 있게 한다.</p>
+
+<!-- ============ 3 ============ -->
+<h2 id="features"><span class="num">3</span>핵심 기능</h2>
+
+<ol class="features">
+  <li><b>편지 촬영 (모바일 카메라 연동)</b>스마트폰 카메라를 직접 호출하여 편지를 촬영하고, 자동 테두리 보정·회전·크롭 후 원본 이미지를 저장한다.</li>
+  <li><b>OCR 텍스트 변환</b>촬영 이미지에서 한글/영문 텍스트를 추출하여 편집 가능한 텍스트로 변환하고, 사용자가 오인식 부분을 직접 수정할 수 있다.</li>
+  <li><b>내 글 작성 (편지 + 나의 기록)</b>편지 원문(OCR 텍스트) 아래에 사용자가 자유롭게 작성하는 별도의 글 영역을 제공한다. 원문과 내 글은 분리 저장되며 각각 수정 이력을 가진다.</li>
+  <li><b>공유</b>편지 단건 또는 편지 묶음을 공유 링크로 발행한다. 공개 범위(링크 아는 사람 / 비공개), 만료일, 열람 비밀번호를 설정할 수 있고 언제든 공유를 해제할 수 있다.</li>
+  <li><b>보관함 &amp; 검색</b>편지를 보낸 사람·받은 날짜·태그(가족, 친구, 연인, 군대 등)로 분류하고, OCR 텍스트와 내 글을 전문(full-text) 검색한다. 타임라인 뷰로 연도별 열람을 지원한다.</li>
+</ol>
+
+<h3 id="scope">3.1 기능 범위 (MVP / 차기)</h3>
+
+<table>
+  <thead>
+    <tr><th style="width:150px">구분</th><th>기능</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="tag">MVP</span><br><span style="font-size:12.5px;color:var(--ink-faint)">W1~W5</span></td>
+      <td>소셜 로그인, 카메라 촬영·업로드, OCR 변환·수정, 내 글 작성, 편지 목록/상세, 링크 공유, 태그·검색</td>
+    </tr>
+    <tr>
+      <td><span class="tag next">차기</span><br><span style="font-size:12.5px;color:var(--ink-faint)">M2+</span></td>
+      <td>손글씨 필기체 인식 정확도 개선, 음성 메모 첨부, 편지 묶음(앨범) 공유, PDF 내보내기, 댓글, 가족 공유 계정</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============ 4 ============ -->
+<h2 id="users"><span class="num">4</span>대상 사용자</h2>
+
+<div class="persona">
+  <p><b>추억 보관형 사용자 (Primary)</b> — 연애편지, 부모님 편지, 군대 편지 등 오래된 종이 편지를 가지고 있으며 훼손·분실을 걱정하는 20~40대. 사진첩에 찍어두긴 했지만 찾을 수 없어 사실상 방치하고 있다.</p>
+</div>
+<div class="persona">
+  <p><b>기록·회고형 사용자 (Secondary)</b> — 받은 편지에 대한 자신의 감상과 당시 맥락을 함께 남기고 싶은 사용자. 편지를 읽은 날의 생각을 덧붙여 하나의 기록으로 완성하길 원한다.</p>
+</div>
+<div class="persona">
+  <p><b>공유형 사용자 (Tertiary)</b> — 가족에게 받은 편지, 아이가 쓴 편지를 가족·지인과 링크로 나누고 싶은 사용자.</p>
+</div>
+
+<!-- ============ 5 ============ -->
+<h2 id="scenarios"><span class="num">5</span>사용자 시나리오</h2>
+
+<table>
+  <thead>
+    <tr><th class="num">#</th><th style="width:130px">시나리오</th><th>흐름</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="num">1</td><td>편지 등록</td><td>앱 접속 → [편지 추가] → 카메라 실행 → 촬영 → 자동 보정 → OCR 변환(수초) → 텍스트 확인·수정 → 보낸 사람·날짜·태그 입력 → 저장</td></tr>
+    <tr><td class="num">2</td><td>내 글 작성</td><td>편지 상세 → [내 글 쓰기] → 원문 아래 에디터 입력 → 자동 임시저장 → 저장</td></tr>
+    <tr><td class="num">3</td><td>공유</td><td>편지 상세 → [공유] → 공개 범위·만료일 설정 → 링크 복사 → 카카오톡 등으로 전달</td></tr>
+    <tr><td class="num">4</td><td>검색</td><td>보관함 → 검색창에 "어머니" 입력 → 원문·내 글 전문 검색 결과 → 편지 상세 진입</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 6 ============ -->
+<h2 id="nfr"><span class="num">6</span>비기능 요건</h2>
+
+<div class="req"><b>성능</b> 동시 접속자 500명, 편지 목록 응답 1초 이내, OCR 변환 10초 이내 (이미지 5MB 기준), 이미지 업로드 시 클라이언트 리사이즈 적용</div>
+<div class="req"><b>보안</b> 편지는 개인 사생활 정보이므로 기본 비공개. 이미지 Storage는 서명 URL(Signed URL)로만 접근, 공유 링크는 추측 불가한 토큰 사용 및 즉시 해제 가능. 전송 구간 HTTPS 강제, 비밀번호 <code>bcryptjs</code> 해시(서버리스 호환)</div>
+<div class="req"><b>개인정보</b> 개인정보처리방침·이용약관 고지, 회원 탈퇴 시 이미지·텍스트 완전 삭제, OCR 처리 데이터의 외부 API 전송 여부 명시</div>
+<div class="req"><b>접근성</b> 모바일 우선(Mobile First) 반응형, PWA로 홈 화면 추가 지원, 본문 글자 크기 조절, 명도 대비 WCAG AA 준수</div>
+<div class="req"><b>호환성</b> iOS Safari 16+, Android Chrome 최신 2개 버전. 카메라는 <code>getUserMedia</code> 및 <code>&lt;input type="file" capture="environment"&gt;</code> 폴백 지원</div>
+<div class="req"><b>가용성</b> Vercel + Supabase 기반, 월 가용률 99% 목표</div>
+
+<!-- ============ 7 ============ -->
+<h2 id="tech"><span class="num">7</span>기술 고려사항</h2>
+
+<table>
+  <thead>
+    <tr><th style="width:130px">항목</th><th>결정 / 검토 내용</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>카메라 접근</td><td>네이티브 앱 없이 웹 표준 API 사용. <code>getUserMedia</code>(실시간 프리뷰) 우선, 미지원 시 <code>&lt;input capture&gt;</code> 폴백. HTTPS 필수</td></tr>
+    <tr><td>앱 형태</td><td>PWA (설치형 웹). 네이티브 앱(React Native)은 차기 과제로 분리</td></tr>
+    <tr><td>OCR 엔진</td><td>Google Cloud Vision / Naver CLOVA OCR / Tesseract 비교 검토 필요 (한글 손글씨 정확도가 선정 기준). 마켓리서치(#3)에서 PoC 수행</td></tr>
+    <tr><td>이미지 저장</td><td>Supabase Storage (원본 + 썸네일 2종)</td></tr>
+    <tr><td>API 배치</td><td>M1~M4: <code>src/frontend/app/api/*</code> (Next.js Route Handlers) 통합. OCR이 Lambda 60초를 초과하면 M5 Express 분리 검토</td></tr>
+    <tr><td>검색</td><td>PostgreSQL 전문검색(<code>tsvector</code>, 한국어 형태소 고려)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 8 ============ -->
+<h2 id="kpi"><span class="num">8</span>핵심 지표 (KPI)</h2>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="label">OCR 텍스트 정확도<br>(인쇄체)</div>
+    <div class="value">95%<small> 이상</small></div>
+  </div>
+  <div class="kpi">
+    <div class="label">OCR 텍스트 정확도<br>(손글씨)</div>
+    <div class="value">80%<small> 이상</small></div>
+  </div>
+  <div class="kpi">
+    <div class="label">편지 등록 완료율<br>(촬영 시작 → 저장)</div>
+    <div class="value">70%<small> 이상</small></div>
+  </div>
+  <div class="kpi">
+    <div class="label">등록 편지당<br>내 글 작성 비율</div>
+    <div class="value">40%<small> 이상</small></div>
+  </div>
+  <div class="kpi">
+    <div class="label">공유 링크 생성 비율<br>(등록 편지 대비)</div>
+    <div class="value">20%<small> 이상</small></div>
+  </div>
+</div>
+
+<!-- ============ 9 ============ -->
+<h2 id="structure"><span class="num">9</span>프로젝트 구조</h2>
+
+<pre><code>프로젝트 루트/
+├── 00.통합자료실/           <span class="cm"># NotebookLM 연동 통합 자료실</span>
+│   ├── 고객자료/            <span class="cm">#   RFP, 사업 브리프, 고객 요구사항</span>
+│   ├── 정책자료/            <span class="cm">#   법규, 가이드라인, 사내 표준</span>
+│   ├── 인프라자료/          <span class="cm">#   서버, 네트워크, DB, 배포 환경</span>
+│   ├── 회의록/              <span class="cm">#   킥오프, 주간회의, 미팅 기록</span>
+│   └── 참고자료/            <span class="cm">#   경쟁사 분석, 벤치마킹, 레퍼런스</span>
+├── 01.관리문서/             <span class="cm"># 착수보고서, WBS, 주간보고서, 중간보고서, 완료보고서</span>
+├── 02.기획문서/             <span class="cm"># 마켓리서치, 서비스기획서, 요구사항정의서, 기능명세서, API스펙, 정보구조도, 화면설계서</span>
+├── 03.구현문서/             <span class="cm"># 인프라아키텍처, 시스템정의서, 데이터베이스설계서, 디자인스타일가이드</span>
+├── 04.검수문서/             <span class="cm"># 테스트시나리오, 테스트결과보고서</span>
+├── 05.리포트/               <span class="cm"># 온디맨드 보고서, 분석 자료</span>
+├── src/                     <span class="cm"># 소스 코드 (frontend/, backend/)</span>
+├── tests/                   <span class="cm"># 테스트 코드 (jest.config.js, helpers.js 템플릿 포함)</span>
+├── n8n/                     <span class="cm"># n8n 워크플로우 템플릿 (5종: 알림, 요약, 배포, AI Agent)</span>
+├── prompts/                 <span class="cm"># Claude Code 프롬프트 템플릿</span>
+├── CLAUDE.md                <span class="cm"># Claude Code 프로젝트 규칙</span>
+├── CHANGELOG.md             <span class="cm"># 프레임워크 버전 변경 이력</span>
+├── .AP-key.md               <span class="cm"># 서비스 키/URL 관리 (gitignore)</span>
+└── PRD.md                   <span class="cm"># 프로젝트 요구사항 정의</span>
+</code></pre>
+
+<div class="note">
+  <p><b>00.통합자료실</b> — 프로젝트 참조 자료를 이 폴더에 보관하면, NotebookLM에 소스로 등록하여 AI 기반 조회/요약/분석이 가능합니다. 상세 운용 방법은 <code>00.통합자료실/README.md</code>를 참고하세요.</p>
+</div>
+
+<!-- ============ 10 ============ -->
+<h2 id="deliverables"><span class="num">10</span>프로젝트 산출물</h2>
+
+<table>
+  <caption>상태는 2026-12-14 기준입니다. 체크박스는 미완료를 의미합니다.</caption>
+  <thead>
+    <tr><th style="width:62px">주차</th><th>산출물</th><th style="width:60px;text-align:center">상태</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="nowrap">W1</td><td>통합자료실 셋업 + NotebookLM 연동</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W2</td><td>착수보고서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W2</td><td>WBS</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W2</td><td>주간보고서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>마켓리서치</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>서비스기획서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>요구사항정의서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>기능명세서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>API스펙</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>정보구조도</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3</td><td>화면설계서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W4</td><td>인프라아키텍처</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W4</td><td>시스템정의서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W4</td><td>데이터베이스설계서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W4</td><td>디자인스타일가이드</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W4</td><td>프론트엔드 코드 (src/frontend/)</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W4</td><td>백엔드 코드 (src/backend/)</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W3-4</td><td>중간보고서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W5</td><td>테스트시나리오</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W5</td><td>테스트결과보고서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W5</td><td>테스트 코드 (tests/)</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W5</td><td>GitHub Actions CI/CD</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W5</td><td>n8n AI Agent (WF 04-05)</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W5</td><td>완료보고서</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+    <tr><td class="nowrap">W1-5</td><td>NotebookLM 프로젝트 위키</td><td style="text-align:center"><span class="status-box"></span></td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 11 ============ -->
+<h2 id="tools"><span class="num">11</span>도구</h2>
+
+<table>
+  <thead>
+    <tr><th style="width:150px">도구</th><th>용도</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Claude Code</td><td>AI 기반 산출물/코드 자동 생성</td></tr>
+    <tr><td>GitHub</td><td>프로젝트 관리, 이슈 트래킹, CI/CD</td></tr>
+    <tr><td>n8n</td><td>워크플로우 자동화 (GitHub-Slack 연동, AI Agent)</td></tr>
+    <tr><td>Slack</td><td>팀 커뮤니케이션, 알림, AI PM Agent</td></tr>
+    <tr><td>NotebookLM</td><td>프로젝트 위키 + 통합자료실, 산출물/참조자료 통합 조회, AI Q&amp;A</td></tr>
+    <tr><td>Supabase</td><td>PostgreSQL DB + Storage + REST API (권장)</td></tr>
+    <tr><td>Vercel</td><td>프론트엔드/API 배포 (권장)</td></tr>
+    <tr><td>OCR API</td><td>Google Cloud Vision / Naver CLOVA OCR (W3 PoC 후 선정)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 12 ============ -->
+<h2 id="issues"><span class="num">12</span>미결정 사항 (Open Issues)</h2>
+
+<table>
+  <thead>
+    <tr><th class="num">#</th><th>항목</th><th style="width:170px">결정 필요 시점</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="num">1</td><td>OCR 엔진 최종 선정 (한글 손글씨 정확도·단가)</td><td>W3 마켓리서치</td></tr>
+    <tr><td class="num">2</td><td>로그인 방식 (카카오 / 구글 / 이메일 중 MVP 범위)</td><td>W3 서비스기획서</td></tr>
+    <tr><td class="num">3</td><td>무료 저장 용량 한도 및 유료화 모델 여부</td><td>W3 서비스기획서</td></tr>
+    <tr><td class="num">4</td><td>공유 링크 기본 만료 정책 (무기한 / 30일)</td><td>W3 요구사항정의서</td></tr>
+    <tr><td class="num">5</td><td>팀 규모·기간·예산 확정</td><td>W2 착수보고서</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 13 ============ -->
+<h2 id="start"><span class="num">13</span>시작하기</h2>
+
+<ol>
+  <li><code>.AP-key.md</code>에 서비스 URL과 인증 키를 기입합니다</li>
+  <li><code>00.통합자료실/</code>에 프로젝트 참조 자료(RFP, 정책, 인프라 등)를 저장합니다</li>
+  <li>NotebookLM에 프로젝트 노트북을 생성하고, PRD.md + 통합자료실 자료를 소스로 등록합니다</li>
+  <li>Claude Code를 실행합니다: <code>claude</code></li>
+  <li>첫 명령을 입력합니다: <code>claude "PRD 기반으로 프로젝트 셋팅해줘"</code></li>
+</ol>
+
+<footer class="doc-foot">
+  <span>편지함 (Letter Archive) · Product Requirements Document v0.1</span>
+  <span>AP-Framework V0.43 · 2026-12-14</span>
+</footer>
+
+</main>
+</div>
+</body>
+</html>
